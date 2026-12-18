@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WishTime — пожелания и подарки</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&family=Marck+Script&family=Playfair+Display:wght@500;700&family=Montserrat:wght@400;600&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --beige: #f6efe6; --beige-2: #efe4d5; --beige-3: #e3d3be;
+    --wine: #6b1d2a; --wine-dark: #4a121c; --wine-soft: #8c2f3f;
+    --ink: #2a1a1c; --muted: #8a7772; --line: #dfcfbb; --white: #fffdfb;
+    --ok: #2f6b4f; --danger: #a83232; --radius: 16px;
+    --shadow: 0 10px 30px rgba(74, 18, 28, .08);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    color: var(--ink);
+    min-height: 100vh;
+    line-height: 1.5;
+    /* Живой градиентный фон сайта */
+    background:
+      radial-gradient(1200px 600px at 8% -10%, rgba(255, 214, 224, .85), transparent 60%),
+      radial-gradient(900px 520px at 100% 0%, rgba(227, 211, 190, .9), transparent 55%),
+      radial-gradient(1000px 700px at 50% 120%, rgba(140, 47, 63, .18), transparent 60%),
+      linear-gradient(135deg, #fbf3ec 0%, #f4e7db 45%, #ead8c8 100%);
+    background-attachment: fixed;
+  }
+  body::before {
+    content: "";
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background:
+      radial-gradient(600px 600px at 85% 20%, rgba(107, 29, 42, .06), transparent 70%),
+      radial-gradient(500px 500px at 10% 80%, rgba(47, 107, 79, .05), transparent 70%);
+  }
+  #app, #screen-auth { position: relative; z-index: 1; }
+
+  .header { background: rgba(255, 253, 251, .86); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 50; }
+  .header-inner { max-width: 1240px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 12px; font-family: 'Cormorant Garamond', serif; font-size: 26px; font-weight: 700; color: var(--wine); letter-spacing: .5px; cursor: pointer; }
+  .brand img { height: 44px; width: auto; border-radius: 8px; display: block; }
+  .nav { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .nav button { background: transparent; border: none; color: var(--muted); font-family: inherit; font-size: 14px; font-weight: 500; padding: 8px 14px; border-radius: 999px; cursor: pointer; transition: .18s; position: relative; }
+  .nav button:hover { color: var(--wine); background: var(--beige-2); }
+  .nav button.active { color: #fff; background: var(--wine); }
+  .nav .who { font-size: 13px; color: var(--wine); font-weight: 600; padding: 0 8px; }
+  .nav-dot { display: inline-block; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; margin-left: 4px; }
+
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 28px 24px 60px; }
+  .page-head { margin-bottom: 20px; }
+  .page-head h1 { font-family: 'Cormorant Garamond', serif; font-size: clamp(32px, 5vw, 46px); font-weight: 700; color: var(--wine-dark); margin: 0 0 6px; line-height: 1.1; }
+  .page-head p { color: var(--muted); margin: 0; font-size: 15px; }
+
+  .card { background: rgba(255, 253, 251, .92); backdrop-filter: blur(6px); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; margin-bottom: 20px; box-shadow: var(--shadow); }
+  .card h2 { font-family: 'Cormorant Garamond', serif; font-size: 26px; font-weight: 700; color: var(--wine-dark); margin: 0 0 14px; }
+  .card h3 { font-size: 17px; font-weight: 600; margin: 0 0 8px; color: var(--ink); }
+
+  label { display: block; font-size: 13px; font-weight: 500; color: var(--muted); margin: 12px 0 6px; }
+  input, textarea, select { font-family: inherit; width: 100%; padding: 11px 14px; font-size: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--beige); color: var(--ink); outline: none; transition: .15s; }
+  input:focus, textarea:focus, select:focus { border-color: var(--wine); box-shadow: 0 0 0 3px rgba(107,29,42,.1); background: #fff; }
+  textarea { resize: vertical; min-height: 90px; }
+  input[type="color"] { padding: 4px; height: 40px; cursor: pointer; }
+  input[type="range"] { padding: 0; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 20px; font-size: 14px; font-weight: 600; font-family: inherit; border: 1px solid var(--wine); border-radius: 10px; background: var(--wine); color: #fff; cursor: pointer; transition: .16s; text-decoration: none; }
+  .btn:hover { background: var(--wine-dark); border-color: var(--wine-dark); }
+  .btn.secondary { background: transparent; color: var(--wine); }
+  .btn.secondary:hover { background: var(--beige-2); }
+  .btn.ghost { background: transparent; color: var(--muted); border-color: var(--line); }
+  .btn.ghost:hover { color: var(--wine); border-color: var(--wine); }
+  .btn.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .btn.sm { padding: 7px 13px; font-size: 13px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .badge.draft { background: #f3e7d0; color: #8a6a2f; }
+  .badge.published, .badge.approved { background: #e0efe5; color: var(--ok); }
+  .badge.pending { background: #f7ebcd; color: #8a6a2f; }
+  .badge.rejected { background: #f6dede; color: var(--danger); }
+  .badge.role { background: var(--beige-2); color: var(--wine); }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-bottom: 20px; }
+  .stat { background: rgba(255, 253, 251, .92); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+  .stat b { display: block; font-family: 'Cormorant Garamond', serif; font-size: 34px; color: var(--wine); line-height: 1; }
+  .stat span { font-size: 13px; color: var(--muted); }
+
+  .error { background: #f9e6e6; color: var(--danger); padding: 10px 14px; border-radius: 10px; font-size: 14px; margin-bottom: 10px; }
+  .ok { background: #e6f0ea; color: var(--ok); padding: 10px 14px; border-radius: 10px; font-size: 14px; margin-bottom: 10px; }
+  .hidden { display: none !important; }
+
+  .templates { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-bottom: 8px; }
+  .template-btn { background: var(--beige); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font-size: 13px; font-weight: 500; color: var(--ink); cursor: pointer; text-align: left; transition: .15s; font-family: inherit; }
+  .template-btn:hover { border-color: var(--wine); color: var(--wine); background: #fff; }
+
+  .page-card { background: rgba(255, 253, 251, .96); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin-bottom: 14px; }
+  .page-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+  .page-card-meta { font-size: 13px; color: var(--muted); }
+  .page-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .copy-link { margin-top: 12px; font-family: monospace; font-size: 12px; background: var(--beige); border: 1px dashed var(--line); color: var(--wine-dark); }
+
+  .editor-layout { display: grid; grid-template-columns: 1fr 420px; gap: 20px; align-items: start; }
+  @media (max-width: 1000px) { .editor-layout { grid-template-columns: 1fr; } }
+  .editor-form-col { min-width: 0; }
+  .editor-preview-col { position: sticky; top: 84px; }
+  .preview-label { font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+  .preview-shell { background: var(--beige-2); border: 1px solid var(--line); border-radius: 16px; padding: 12px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.02); }
+  .preview-frame { border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #fff; max-height: 560px; overflow-y: auto; transition: max-width .25s ease; margin: 0 auto; position: relative; }
+  .preview-frame.portrait { max-width: 300px; }
+  .preview-frame.landscape { max-width: 100%; }
+
+  .style-editor { background: var(--beige); border: 1px dashed var(--line); border-radius: var(--radius); padding: 18px; margin: 18px 0; }
+  .style-editor h4 { font-family: 'Cormorant Garamond', serif; font-size: 22px; margin: 0 0 12px; color: var(--wine-dark); }
+  .theme-presets { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-bottom: 14px; }
+  .theme-preset { border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; cursor: pointer; font-family: inherit; color: var(--ink); background: #fff; display: flex; align-items: center; gap: 8px; font-size: 13px; transition: .15s; text-align: left; }
+  .theme-preset:hover { border-color: var(--wine); }
+  .theme-dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(0,0,0,.1); flex: 0 0 auto; }
+  .style-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+
+  .public-wrap { max-width: 780px; margin: 0 auto; }
+  .public-wrap.landscape { max-width: 1040px; }
+  .public-cover { width: 100%; max-height: 420px; object-fit: cover; border-radius: var(--radius); margin-bottom: 24px; border: 1px solid var(--line); }
+  .public-head { text-align: center; margin-bottom: 24px; }
+  .public-head .occasion { font-size: 12px; letter-spacing: 3px; text-transform: uppercase; font-weight: 600; }
+  .public-head h1 { margin: 8px 0; line-height: 1.05; }
+  .public-invite { line-height: 1.4; text-align: center; border: 1px dashed; border-radius: var(--radius); padding: 24px; margin-bottom: 24px; }
+  .public-section-title { font-size: 30px; margin: 30px 0 14px; }
+  .wish { border: 1px solid; border-left-width: 3px; border-radius: 12px; padding: 14px 18px; margin-bottom: 10px; }
+  .timer { display: inline-block; padding: 6px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; margin: 10px 0; }
+  .gift-box { border-radius: var(--radius); padding: 22px; margin: 24px 0; text-align: center; border: 1px solid; }
+  .gift-box h3 { font-size: 28px; margin: 0 0 8px; }
+  .gift-box p { font-size: 14px; margin: 0 0 16px; opacity: .75; }
+  .gift-box .btn { font-size: 15px; padding: 13px 26px; }
+
+  /* ==== ФОРМА ПОЖЕЛАНИЯ: плотная заметная плашка (как на 3-м скриншоте) ==== */
+  .wish-form-card {
+    margin-top: 26px;
+    border-radius: 16px;
+    padding: 24px;
+    background: #fffdfb !important;
+    color: #2a1a1c !important;
+    border: 1px solid #e0cdb8 !important;
+    box-shadow: 0 16px 40px rgba(74,18,28,.14), 0 2px 0 rgba(255,255,255,.6) inset;
+  }
+  .wish-form-card h2 { color: #4a121c !important; font-family: var(--pub-font, 'Cormorant Garamond', serif); margin: 0 0 14px; font-size: 26px; }
+  .wish-form-card label { color: #6b1d2a !important; font-weight: 600; margin: 14px 0 6px; }
+  .wish-form-card input, .wish-form-card textarea {
+    background: #fff !important; color: #2a1a1c !important;
+    border: 1px solid #d9c6b2 !important;
+    box-shadow: 0 1px 2px rgba(74,18,28,.05) inset;
+  }
+  .wish-form-card input::placeholder, .wish-form-card textarea::placeholder { color: #a08f8a !important; }
+  .wish-form-card .btn { background: #6b1d2a !important; border-color: #6b1d2a !important; color: #fff !important; box-shadow: 0 4px 12px rgba(107,29,42,.25); }
+  .wish-form-card .btn:hover { background: #4a121c !important; border-color: #4a121c !important; }
+  .wish-form-card .btn.secondary { background: #fff !important; color: #6b1d2a !important; border-color: #6b1d2a !important; box-shadow: none; }
+  .wish-form-card .btn.secondary:hover { background: #f6efe6 !important; }
+
+  /* ==== МОДЕРАЦИЯ: 3 КОЛОНКИ ==== */
+  .mod-card {
+    background: #fffdfb !important;
+    color: var(--ink) !important;
+    border: 1px solid var(--line) !important;
+    border-left: 4px solid var(--line) !important;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 6px 16px rgba(74,18,28,.06);
+  }
+  .mod-card.is-pending { border-left-color: #d9a441 !important; }
+  .mod-card.is-approved { border-left-color: var(--ok) !important; }
+  .mod-card.is-rejected { border-left-color: var(--danger) !important; opacity: .9; }
+  .mod-card b, .mod-card p, .mod-card .page-card-meta { color: var(--ink) !important; }
+  .mod-card .badge.pending { color: #8a6a2f !important; }
+  .mod-card .badge.approved { color: var(--ok) !important; }
+  .mod-card .badge.rejected { color: var(--danger) !important; }
+  .mod-card .btn.ok { color: #fff !important; }
+  .mod-card .btn.danger { color: #fff !important; }
+
+  .mod-three-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: start; }
+  @media (max-width: 980px) { .mod-three-cols { grid-template-columns: 1fr; } }
+  .mod-col { min-width: 0; }
+  .mod-col-title { font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 700; color: var(--wine-dark); margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+  .mod-col-count { background: var(--beige-2); color: var(--wine); border-radius: 999px; font-size: 12px; padding: 2px 9px; font-family: 'Inter', sans-serif; font-weight: 600; }
+  .mod-col-title.pending { color: #8a6a2f; }
+  .mod-col-title.approved { color: var(--ok); }
+  .mod-col-title.rejected { color: var(--danger); }
+  .mod-col-title.pending .mod-col-count { background: #f7ebcd; color: #8a6a2f; }
+  .mod-col-title.approved .mod-col-count { background: #e0efe5; color: var(--ok); }
+  .mod-col-title.rejected .mod-col-count { background: #f6dede; color: var(--danger); }
+  .mod-col-list { min-height: 80px; padding: 8px; border-radius: 14px; background: rgba(239, 228, 213, .45); border: 1px dashed var(--line); }
+  .mod-two-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 800px) { .mod-two-cols { grid-template-columns: 1fr; } }
+
+  .qr-wrap { margin-top: 12px; }
+  .qr-wrap img { border: 1px solid var(--line); border-radius: 12px; background: #fff; padding: 8px; }
+
+  .toasts { position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 200; }
+  .toast { background: var(--wine-dark); color: #fff; padding: 11px 18px; border-radius: 10px; font-size: 13px; font-weight: 500; box-shadow: 0 10px 30px rgba(74,18,28,.25); animation: slideIn .2s ease; }
+  @keyframes slideIn { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  .party { position: fixed; inset: 0; z-index: 300; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px; text-align: center; }
+  .party h1 { margin: 0 0 18px; line-height: 1; }
+  .party p { font-size: clamp(17px, 2.5vw, 24px); max-width: 800px; line-height: 1.6; }
+  .party .btn { margin-top: 26px; }
+
+  .footer { text-align: center; padding: 30px 20px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); margin-top: 40px; }
+
+  .fx-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; border-radius: inherit; }
+  .fx-item { position: absolute; pointer-events: none; user-select: none; opacity: .75; }
+  @keyframes fxFloat { 0%{transform:translateY(0) rotate(0)} 50%{transform:translateY(-22px) rotate(14deg)} 100%{transform:translateY(0) rotate(0)} }
+  @keyframes fxFall { 0%{transform:translateY(-20px) rotate(0)} 100%{transform:translateY(600px) rotate(360deg)} }
+  @keyframes fxRise { 0%{transform:translateY(600px) scale(.8); opacity:0} 10%{opacity:.8} 100%{transform:translateY(-40px) scale(1.15); opacity:0} }
+
+  #screen-auth { position: fixed; inset: 0; z-index: 500; background: radial-gradient(circle at 20% 0%, #fff7fb 0%, var(--beige) 50%, var(--beige-2) 100%); display: flex; align-items: center; justify-content: center; padding: 20px; overflow-y: auto; }
+  .auth-card { width: 100%; max-width: 440px; background: var(--white); border: 1px solid var(--line); border-radius: 24px; padding: 32px 28px; box-shadow: 0 24px 60px rgba(74,18,28,.14); }
+  .auth-brand { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 8px; }
+  .auth-brand img { height: 54px; width: auto; border-radius: 10px; }
+  .auth-brand span { font-family: 'Cormorant Garamond', serif; font-size: 32px; font-weight: 700; color: var(--wine); }
+  .auth-sub { text-align: center; color: var(--muted); font-size: 14px; margin-bottom: 22px; }
+  .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--beige); padding: 6px; border-radius: 14px; margin-bottom: 18px; }
+  .auth-tabs button { border: none; background: transparent; padding: 10px; border-radius: 10px; font-family: inherit; font-weight: 600; font-size: 14px; color: var(--muted); cursor: pointer; }
+  .auth-tabs button.active { background: var(--white); color: var(--wine); box-shadow: 0 2px 10px rgba(74,18,28,.08); }
+  .auth-footer { margin-top: 16px; text-align: center; }
+  .auth-footer button { background: none; border: none; color: var(--muted); font-family: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; }
+  .auth-footer button:hover { color: var(--wine); }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+  .remember-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+  .remember-row input { width: auto; margin: 0; }
+
+  .cab-toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  .cab-toolbar input { max-width: 260px; margin: 0; }
+  .cab-toolbar select { max-width: 200px; margin: 0; }
+  .empty-state { text-align: center; color: var(--muted); padding: 26px 10px; }
+  .empty-state b { display: block; font-size: 16px; color: var(--wine-dark); margin-bottom: 4px; }
+</style>
+</head>
+<body>
+
+<!-- ===== ЭКРАН АВТОРИЗАЦИИ ===== -->
+<div id="screen-auth">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <img src="logo.jpg" alt="WishTime" onerror="this.style.display='none'">
+      <span>WishTime</span>
+    </div>
+    <div class="auth-sub">Вход для сотрудников и администратора</div>
+
+    <div class="auth-tabs">
+      <button id="tab-login" class="active" onclick="switchAuthTab('login')">Вход</button>
+      <button id="tab-register" onclick="switchAuthTab('register')">Первый запуск</button>
+    </div>
+
+    <div id="auth-login-form">
+      <div id="login-error" class="error hidden"></div>
+      <label>Логин</label>
+      <input id="login-user" placeholder="Введите логин" autocomplete="username">
+      <label>Пароль</label>
+      <input id="login-pass" type="password" placeholder="Введите пароль" autocomplete="current-password">
+      <div class="remember-row">
+        <input id="login-remember" type="checkbox">
+        <label for="login-remember" style="margin:0;cursor:pointer">Запомнить логин и пароль</label>
+      </div>
+      <div style="margin-top:16px">
+        <button class="btn" style="width:100%" onclick="doLogin()">Войти</button>
+      </div>
+      <div class="hint">Сотрудники входят под логином и паролем, которые им выдал администратор.</div>
+    </div>
+
+    <div id="auth-register-form" class="hidden">
+      <div id="reg-error" class="error hidden"></div>
+      <label>Логин администратора</label>
+      <input id="reg-user" placeholder="Придумайте любой логин">
+      <label>Пароль администратора</label>
+      <input id="reg-pass" type="password" placeholder="Придумайте пароль">
+      <div style="margin-top:18px">
+        <button class="btn" style="width:100%" onclick="doRegisterAdmin()">Создать администратора</button>
+      </div>
+      <div class="hint">Этот экран нужен только один раз. Придумайте любой логин и пароль — потом под ними войдёте.</div>
+    </div>
+
+    <div class="auth-footer">
+      <button onclick="showPublicOnly()">Я гость — открыть страницу по ссылке</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ОСНОВНОЙ САЙТ ===== -->
+<div id="app" class="hidden">
+  <header class="header">
+    <div class="header-inner">
+      <div class="brand" onclick="goHome()">
+        <img src="logo.jpg" alt="WishTime" onerror="this.style.display='none'">
+        WishTime
+      </div>
+      <nav class="nav" id="main-nav">
+        <span class="who" id="who-label"></span>
+        <button id="nav-cabinet" onclick="showScreen('cabinet')">Кабинет</button>
+        <button id="nav-public" onclick="showScreen('public')">Страницы</button>
+        <button id="nav-moderation" onclick="showModerationQueue()">Модерация<span id="nav-mod-dot" class="nav-dot hidden"></span></button>
+        <button id="nav-staff" onclick="showScreen('staff')">Сотрудники</button>
+        <button onclick="logout()">Выйти</button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <!-- CABINET -->
+    <section id="screen-cabinet" class="hidden">
+      <div class="page-head"><h1>Кабинет</h1><p>Управление страницами праздников</p></div>
+      <div class="stats" id="cab-stats"></div>
+      <div class="card">
+        <div class="row">
+          <button class="btn" id="btn-new-page" onclick="showScreen('editor')">+ Новая страница</button>
+          <button class="btn ghost" onclick="exportData()">Экспорт</button>
+          <label class="btn ghost" style="cursor:pointer;margin:0">Импорт<input type="file" accept="application/json" onchange="importData(this)" style="display:none"></label>
+        </div>
+
+        <div class="cab-toolbar" style="margin-top:16px">
+          <input id="cab-search" placeholder="Поиск по названию..." oninput="renderCabinet()">
+          <select id="cab-filter" onchange="renderCabinet()">
+            <option value="all">Все страницы</option>
+            <option value="draft">Черновики</option>
+            <option value="published">Опубликованные</option>
+          </select>
+        </div>
+
+        <div id="cab-list"></div>
+      </div>
+    </section>
+
+    <!-- EDITOR -->
+    <section id="screen-editor" class="hidden">
+      <div class="page-head"><h1 id="editor-title">Новая страница</h1><p>Слева — настройки, справа сразу видно, что увидят гости</p></div>
+      <div class="editor-layout">
+        <div class="editor-form-col">
+          <div class="card">
+            <div id="ed-error" class="error hidden"></div>
+            <input id="ed-id" type="hidden">
+
+            <label>Быстрый выбор повода</label>
+            <div class="templates">
+              <button type="button" class="template-btn" onclick="applyTemplate('wedding')">💍 Свадьба</button>
+              <button type="button" class="template-btn" onclick="applyTemplate('anniversary')">🎂 Юбилей</button>
+              <button type="button" class="template-btn" onclick="applyTemplate('birthday')">🎈 День рождения</button>
+              <button type="button" class="template-btn" onclick="applyTemplate('newyear')">🎄 Новый год</button>
+              <button type="button" class="template-btn" onclick="applyTemplate('graduation')">🎓 Выпускной</button>
+              <button type="button" class="template-btn" onclick="applyTemplate('custom')">✍️ Свой повод</button>
+            </div>
+
+            <label>Повод *</label>
+            <input id="ed-occasion" placeholder="Например, свадьба" oninput="updatePreview()">
+            <label>Заголовок *</label>
+            <input id="ed-title" placeholder="Свадьба Юлии и Григория" oninput="updatePreview()">
+            <label>Приглашение для гостей *</label>
+            <textarea id="ed-invite" placeholder="Спасибо, что присоединились! Жду ваши пожелания ✨" oninput="updatePreview()"></textarea>
+            <label>Ссылка на перевод / СБП (необязательно)</label>
+            <input id="ed-pay" placeholder="https://qr.nspk.ru/... или https://www.tinkoff.ru/rm/..." oninput="updatePreview()">
+            <label>Дата события (для обратного отсчёта)</label>
+            <input id="ed-date" type="date" oninput="updatePreview()">
+            <label>Обложка (JPG, PNG, WEBP до 5 МБ)</label>
+            <input id="ed-cover" type="file" accept="image/*" onchange="previewCover(this)">
+            <img id="ed-preview" class="hidden" style="max-height:160px;border-radius:12px;margin-top:10px;border:1px solid var(--line)">
+
+            <div class="style-editor">
+              <h4>Стиль праздника</h4>
+              <label>Готовые стили (пресеты)</label>
+              <div class="theme-presets" id="theme-presets"></div>
+
+              <label>Фон: однотонный или градиент</label>
+              <div class="style-grid">
+                <div>
+                  <label>Режим фона</label>
+                  <select id="st-bgmode" onchange="onBgModeChange()">
+                    <option value="solid">Однотонный</option>
+                    <option value="gradient">Градиент</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Цвет фона 1</label>
+                  <input type="color" id="st-bg1" value="#f6efe6" oninput="updatePreview()">
+                </div>
+                <div id="bg2-wrap" class="hidden">
+                  <label>Цвет фона 2 (градиент)</label>
+                  <input type="color" id="st-bg2" value="#e3d3be" oninput="updatePreview()">
+                </div>
+                <div id="bgangle-wrap" class="hidden">
+                  <label>Угол градиента</label>
+                  <input type="range" id="st-bgangle" min="0" max="360" value="135" oninput="updatePreview()">
+                </div>
+              </div>
+
+              <div class="style-grid" style="margin-top:10px">
+                <div>
+                  <label>Цвет акцента (кнопки, рамки)</label>
+                  <input type="color" id="st-accent" value="#6b1d2a" oninput="updatePreview()">
+                </div>
+                <div>
+                  <label>Цвет текста</label>
+                  <input type="color" id="st-text" value="#2a1a1c" oninput="updatePreview()">
+                </div>
+                <div>
+                  <label>Шрифт заголовков</label>
+                  <select id="st-font" onchange="updatePreview()">
+                    <option value="'Cormorant Garamond', serif">Cormorant Garamond (премиум)</option>
+                    <option value="'Playfair Display', serif">Playfair Display (журнальный)</option>
+                    <option value="'Marck Script', cursive">Marck Script (рукописный)</option>
+                    <option value="'Montserrat', sans-serif">Montserrat (современный)</option>
+                    <option value="'Rubik', sans-serif">Rubik (округлый)</option>
+                    <option value="'Inter', sans-serif">Inter (нейтральный)</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Шрифт текста</label>
+                  <select id="st-bodyfont" onchange="updatePreview()">
+                    <option value="'Inter', sans-serif">Inter</option>
+                    <option value="'Montserrat', sans-serif">Montserrat</option>
+                    <option value="'Rubik', sans-serif">Rubik</option>
+                    <option value="'Cormorant Garamond', serif">Cormorant Garamond</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Форма углов</label>
+                  <select id="st-radius" onchange="updatePreview()">
+                    <option value="18px">Скруглённые</option>
+                    <option value="4px">Почти острые</option>
+                    <option value="28px">Очень круглые</option>
+                    <option value="0px">Прямые</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Формат страницы</label>
+                  <select id="st-orientation" onchange="updatePreview()">
+                    <option value="portrait">Книжный (вертикальный)</option>
+                    <option value="landscape">Альбомный (горизонтальный)</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Спецэффект</label>
+                  <select id="st-effect" onchange="updatePreview()">
+                    <option value="none">Без эффекта</option>
+                    <option value="stars">Звёзды ✦</option>
+                    <option value="sparkles">Блёстки ✨</option>
+                    <option value="hearts">Сердечки ♥</option>
+                    <option value="petals">Лепестки ❀</option>
+                    <option value="confetti">Конфетти 🎉</option>
+                    <option value="snow">Снег ❄</option>
+                    <option value="fireworks">Фейерверк ✧</option>
+                    <option value="bubbles">Пузыри ○</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Интенсивность эффекта</label>
+                  <select id="st-effectint" onchange="updatePreview()">
+                    <option value="light">Мало</option>
+                    <option value="medium" selected>Средне</option>
+                    <option value="heavy">Много</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style="margin-top:14px">
+                <button type="button" class="btn secondary sm" onclick="resetStyle()">Сбросить стиль</button>
+              </div>
+            </div>
+
+            <div class="row" style="margin-top:20px">
+              <button class="btn" onclick="savePage()">Сохранить черновик</button>
+              <button class="btn ghost" onclick="showScreen('cabinet')">Отмена</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="editor-preview-col">
+          <div class="preview-label">Живой предпросмотр</div>
+          <div class="preview-shell">
+            <div id="preview-frame" class="preview-frame portrait"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODERATION (3 КОЛОНКИ) -->
+    <section id="screen-moderation" class="hidden">
+      <div class="page-head"><h1>Модерация пожеланий</h1><p>Ожидают решения · Одобренные · Отклонённые</p></div>
+      <div class="card">
+        <div class="mod-three-cols">
+          <div class="mod-col">
+            <h2 class="mod-col-title pending">Ожидают <span class="mod-col-count" id="mod-pending-count">0</span></h2>
+            <div id="mod-pending-list" class="mod-col-list"></div>
+          </div>
+          <div class="mod-col">
+            <h2 class="mod-col-title approved">Одобренные <span class="mod-col-count" id="mod-approved-count">0</span></h2>
+            <div id="mod-approved-list" class="mod-col-list"></div>
+          </div>
+          <div class="mod-col">
+            <h2 class="mod-col-title rejected">Отклонённые <span class="mod-col-count" id="mod-rejected-count">0</span></h2>
+            <div id="mod-rejected-list" class="mod-col-list"></div>
+          </div>
+        </div>
+        <div class="row" style="margin-top:16px">
+          <button class="btn ghost" onclick="goHome()">← Назад</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAFF (АДМИН) -->
+    <section id="screen-staff" class="hidden">
+      <div class="page-head"><h1>Сотрудники</h1><p>Создавайте логины и пароли для организаторов и модераторов</p></div>
+      <div class="card" style="max-width:900px">
+        <div id="staff-error" class="error hidden"></div>
+        <label>Логин сотрудника</label>
+        <input id="staff-login" placeholder="например, anna">
+        <label>Пароль</label>
+        <input id="staff-pass" placeholder="придумайте пароль">
+        <label>Роль</label>
+        <select id="staff-role">
+          <option value="organizer">Организатор (создаёт страницы и модерирует их)</option>
+          <option value="moderator">Модератор (только модерирует пожелания)</option>
+        </select>
+        <div style="margin-top:14px">
+          <button class="btn" onclick="createStaff()">Создать сотрудника</button>
+        </div>
+        <div id="staff-list" style="margin-top:20px"></div>
+
+        <hr style="border:none;border-top:1px solid var(--line);margin:26px 0">
+
+        <h2>Пароль администратора</h2>
+        <div id="pwd-error" class="error hidden"></div>
+        <label>Новый пароль администратора</label>
+        <input id="pwd-new" type="password" placeholder="Новый пароль">
+        <div style="margin-top:14px">
+          <button class="btn" onclick="changeOwnPassword()">Сохранить пароль</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PUBLIC -->
+    <section id="screen-public" class="hidden">
+      <div id="pub-content" class="public-wrap"></div>
+    </section>
+  </div>
+
+  <footer class="footer">WishTime — соберите все пожелания и подарки в одном месте</footer>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+/* ================== ХРАНИЛИЩЕ ================== */
+const DB = {
+  get accounts() { return JSON.parse(localStorage.getItem('wt_accounts') || '[]'); },
+  set accounts(v) { localStorage.setItem('wt_accounts', JSON.stringify(v)); },
+  get pages() { return JSON.parse(localStorage.getItem('wt_pages') || '[]'); },
+  set pages(v) { localStorage.setItem('wt_pages', JSON.stringify(v)); },
+  get wishes() { return JSON.parse(localStorage.getItem('wt_wishes') || '[]'); },
+  set wishes(v) { localStorage.setItem('wt_wishes', JSON.stringify(v)); },
+  get current() { return JSON.parse(localStorage.getItem('wt_current') || 'null'); },
+  set current(v) { localStorage.setItem('wt_current', JSON.stringify(v)); }
+};
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = id => document.getElementById(id);
+function showError(id, msg) { $(id).textContent = msg; $(id).classList.remove('hidden'); }
+function hideError(id) { $(id).classList.add('hidden'); }
+function toast(msg) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  $('toasts').appendChild(t); setTimeout(() => t.remove(), 2800);
+}
+
+/* ================== РОЛИ ================== */
+const ROLE_NAMES = { admin: 'Администратор', organizer: 'Организатор', moderator: 'Модератор' };
+function isAdmin() { return DB.current && DB.current.role === 'admin'; }
+function isOrganizer() { return DB.current && (DB.current.role === 'admin' || DB.current.role === 'organizer'); }
+function isModerator() { return DB.current && (DB.current.role === 'admin' || DB.current.role === 'moderator'); }
+
+/* ================== АВТОРИЗАЦИЯ + ЗАПОМИНАНИЕ ================== */
+function switchAuthTab(tab) {
+  $('tab-login').classList.toggle('active', tab === 'login');
+  $('tab-register').classList.toggle('active', tab === 'register');
+  $('auth-login-form').classList.toggle('hidden', tab !== 'login');
+  $('auth-register-form').classList.toggle('hidden', tab !== 'register');
+}
+
+function openApp() {
+  $('screen-auth').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  applyRoleUI();
+  goHome();
+}
+
+function showAuth() {
+  $('screen-auth').classList.remove('hidden');
+  $('app').classList.add('hidden');
+  const regTab = $('tab-register');
+  if (DB.accounts.length > 0) { regTab.classList.add('hidden'); switchAuthTab('login'); }
+  else { regTab.classList.remove('hidden'); switchAuthTab('register'); }
+  prefillSavedLogin();
+}
+
+function prefillSavedLogin() {
+  const savedLogin = localStorage.getItem('wt_saved_login');
+  const savedPass = localStorage.getItem('wt_saved_pass');
+  if (savedLogin) {
+    $('login-user').value = savedLogin;
+    $('login-remember').checked = true;
+  }
+  if (savedPass) {
+    $('login-pass').value = savedPass;
+    $('login-remember').checked = true;
+  }
+}
+
+function showPublicOnly() {
+  const slug = new URLSearchParams(location.search).get('slug');
+  if (!slug) { toast('Ссылка на страницу не указана'); return; }
+  $('screen-auth').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  $('main-nav').style.display = 'none';
+  currentSlug = slug;
+  renderPublic(slug);
+  showScreen('public');
+}
+
+function doRegisterAdmin() {
+  hideError('reg-error');
+  if (DB.accounts.length > 0) return showError('reg-error', 'Администратор уже создан. Войдите под своим логином.');
+  const login = $('reg-user').value.trim(), pass = $('reg-pass').value;
+  if (!login || !pass) return showError('reg-error', 'Заполните логин и пароль');
+  DB.accounts = [{ login, pass, role: 'admin' }];
+  DB.current = { login, role: 'admin' };
+  localStorage.setItem('wt_saved_login', login);
+  localStorage.setItem('wt_saved_pass', pass);
+  toast('Администратор создан. Добро пожаловать!');
+  openApp();
+}
+
+function doLogin() {
+  hideError('login-error');
+  const login = $('login-user').value.trim(), pass = $('login-pass').value;
+  const acc = DB.accounts.find(a => a.login === login && a.pass === pass);
+  if (!acc) return showError('login-error', 'Неверный логин или пароль');
+  DB.current = { login: acc.login, role: acc.role };
+
+  if ($('login-remember').checked) {
+    localStorage.setItem('wt_saved_login', acc.login);
+    localStorage.setItem('wt_saved_pass', acc.pass);
+  } else {
+    localStorage.removeItem('wt_saved_login');
+    localStorage.removeItem('wt_saved_pass');
+  }
+
+  toast('Добро пожаловать, ' + login);
+  openApp();
+}
+
+function logout() {
+  DB.current = null;
+  $('main-nav').style.display = '';
+  showAuth();
+}
+
+/* ================== ИНТЕРФЕЙС ПО РОЛЯМ ================== */
+function applyRoleUI() {
+  const c = DB.current; if (!c) return;
+  $('who-label').textContent = c.login + ' · ' + ROLE_NAMES[c.role];
+  $('nav-cabinet').classList.toggle('hidden', !isOrganizer());
+  $('btn-new-page').classList.toggle('hidden', !isOrganizer());
+  $('nav-moderation').classList.toggle('hidden', !isModerator());
+  $('nav-staff').classList.toggle('hidden', !isAdmin());
+  updateModBadge();
+}
+function updateModBadge() {
+  const dot = $('nav-mod-dot'); if (!dot) return;
+  let pending;
+  if (isAdmin() || (DB.current && DB.current.role === 'moderator')) {
+    pending = DB.wishes.filter(w => w.status === 'pending').length;
+  } else if (isOrganizer()) {
+    const ownIds = DB.pages.filter(p => p.owner === DB.current.login).map(p => p.id);
+    pending = DB.wishes.filter(w => ownIds.includes(w.pageId) && w.status === 'pending').length;
+  } else pending = 0;
+  if (pending > 0) { dot.textContent = pending; dot.classList.remove('hidden'); }
+  else dot.classList.add('hidden');
+}
+function goHome() {
+  if (isOrganizer()) showScreen('cabinet');
+  else if (isModerator()) showModerationQueue();
+  else showScreen('public');
+}
+function showScreen(name) {
+  ['cabinet','editor','moderation','staff','public'].forEach(s => {
+    const el = $('screen-' + s); if (el) el.classList.toggle('hidden', s !== name);
+  });
+  document.querySelectorAll('#main-nav button').forEach(b => b.classList.remove('active'));
+  const active = $('nav-' + name); if (active) active.classList.add('active');
+  if (name === 'cabinet') renderCabinet();
+  if (name === 'public') renderPublicList();
+  if (name === 'staff') { if (!isAdmin()) { toast('Только администратор'); return; } renderStaff(); }
+  updateModBadge();
+}
+
+/* ================== СОТРУДНИКИ + ПАРОЛЬ АДМИНА ================== */
+function createStaff() {
+  hideError('staff-error');
+  if (!isAdmin()) return showError('staff-error', 'Только администратор может создавать сотрудников');
+  const login = $('staff-login').value.trim(), pass = $('staff-pass').value, role = $('staff-role').value;
+  if (!login || !pass) return showError('staff-error', 'Заполните логин и пароль');
+  if (DB.accounts.find(a => a.login === login)) return showError('staff-error', 'Такой логин уже занят');
+  const accounts = DB.accounts; accounts.push({ login, pass, role }); DB.accounts = accounts;
+  $('staff-login').value = ''; $('staff-pass').value = '';
+  toast('Сотрудник создан: ' + login);
+  renderStaff();
+}
+function renderStaff() {
+  if (!isAdmin()) return;
+  const list = $('staff-list');
+  const staff = DB.accounts.filter(a => a.role !== 'admin');
+  if (!staff.length) { list.innerHTML = '<div class="empty-state"><b>Сотрудников пока нет</b>Создайте первого выше</div>'; return; }
+  list.innerHTML = staff.map(a => `
+    <div class="page-card" style="margin-bottom:10px">
+      <div class="page-card-head">
+        <div><b>${esc(a.login)}</b></div>
+        <span class="badge role">${ROLE_NAMES[a.role] || a.role}</span>
+      </div>
+      <div class="page-card-meta">Пароль: <code>${esc(a.pass)}</code></div>
+      <div class="page-actions">
+        <input placeholder="Новый пароль" id="newpass-${esc(a.login)}" style="max-width:220px;margin:0">
+        <button class="btn secondary sm" onclick="resetStaffPassword('${esc(a.login)}')">Сбросить пароль</button>
+        <button class="btn danger sm" onclick="deleteStaff('${esc(a.login)}')">Удалить</button>
+      </div>
+    </div>
+  `).join('');
+}
+function resetStaffPassword(login) {
+  if (!isAdmin()) return toast('Только администратор');
+  const inp = $('newpass-' + login);
+  const pass = inp.value.trim();
+  if (!pass) return toast('Введите новый пароль');
+  const accounts = DB.accounts;
+  const acc = accounts.find(a => a.login === login);
+  if (!acc) return;
+  acc.pass = pass; DB.accounts = accounts;
+  inp.value = '';
+  toast('Пароль сотрудника ' + login + ' обновлён');
+  renderStaff();
+}
+function deleteStaff(login) {
+  if (!isAdmin()) return toast('Только администратор');
+  if (!confirm('Удалить сотрудника ' + login + '?')) return;
+  DB.accounts = DB.accounts.filter(a => a.login !== login);
+  toast('Сотрудник удалён');
+  renderStaff();
+}
+function changeOwnPassword() {
+  if (!isAdmin()) return toast('Только администратор');
+  hideError('pwd-error');
+  const pass = $('pwd-new').value;
+  if (!pass) return showError('pwd-error', 'Введите новый пароль');
+  const accounts = DB.accounts;
+  const acc = accounts.find(a => a.login === DB.current.login);
+  if (!acc) return showError('pwd-error', 'Аккаунт не найден');
+  acc.pass = pass; DB.accounts = accounts;
+  localStorage.setItem('wt_saved_pass', pass);
+  $('pwd-new').value = '';
+  toast('Пароль администратора изменён');
+}
+
+/* ================== ПРЕСЕТЫ ================== */
+const THEMES = {
+  wedding: { name: 'Свадьба', bgMode: 'gradient', bg1: '#fff5f7', bg2: '#f3d6dc', bgAngle: 135, accent: '#7a1f36', text: '#2a1a1c', font: "'Cormorant Garamond', serif", bodyFont: "'Inter', sans-serif", radius: '18px', orientation: 'portrait', effect: 'petals', effectInt: 'medium', occasion: 'Свадьба', title: 'Свадьба Юлии и Григория', invite: 'Мы рады, что вы с нами! Оставьте пожелание для молодожёнов ✨' },
+  anniversary: { name: 'Юбилей', bgMode: 'gradient', bg1: '#fbf4e6', bg2: '#ecdcc0', bgAngle: 135, accent: '#6b1d2a', text: '#2a1a1c', font: "'Playfair Display', serif", bodyFont: "'Montserrat', sans-serif", radius: '18px', orientation: 'portrait', effect: 'sparkles', effectInt: 'medium', occasion: 'Юбилей', title: 'У меня юбилей!', invite: 'Спасибо, что присоединились! Жду ваши пожелания ✨' },
+  birthday: { name: 'День рождения', bgMode: 'gradient', bg1: '#fdf1f5', bg2: '#f5d7e3', bgAngle: 160, accent: '#8c2f3f', text: '#2a1a1c', font: "'Marck Script', cursive", bodyFont: "'Rubik', sans-serif", radius: '24px', orientation: 'portrait', effect: 'confetti', effectInt: 'medium', occasion: 'День рождения', title: 'С днём рождения!', invite: 'Спасибо, что вы рядом! Оставьте пожелание ✨' },
+  newyear: { name: 'Новый год', bgMode: 'gradient', bg1: '#f4f7f6', bg2: '#dbe6e3', bgAngle: 135, accent: '#4a121c', text: '#1f2a28', font: "'Cormorant Garamond', serif", bodyFont: "'Inter', sans-serif", radius: '18px', orientation: 'portrait', effect: 'snow', effectInt: 'heavy', occasion: 'Новый год', title: 'С Новым годом!', invite: 'С Новым годом! Оставьте пожелание для близких ✨' },
+  graduation: { name: 'Выпускной', bgMode: 'gradient', bg1: '#f6f4ec', bg2: '#e5dcc6', bgAngle: 135, accent: '#5a3b1e', text: '#2a1a1c', font: "'Playfair Display', serif", bodyFont: "'Montserrat', sans-serif", radius: '14px', orientation: 'landscape', effect: 'fireworks', effectInt: 'medium', occasion: 'Выпускной', title: 'С выпускным!', invite: 'Спасибо, что присоединились! Жду ваши пожелания ✨' },
+  custom: { name: 'Свой повод', bgMode: 'solid', bg1: '#f6efe6', bg2: '#e3d3be', bgAngle: 135, accent: '#6b1d2a', text: '#2a1a1c', font: "'Cormorant Garamond', serif", bodyFont: "'Inter', sans-serif", radius: '18px', orientation: 'portrait', effect: 'none', effectInt: 'medium', occasion: '', title: '', invite: '' }
+};
+function renderThemePresets() {
+  const box = $('theme-presets'); if (!box) return;
+  box.innerHTML = Object.keys(THEMES).map(k => {
+    const t = THEMES[k];
+    return `<button type="button" class="theme-preset" onclick="chooseTheme('${k}')">
+      <span class="theme-dot" style="background:linear-gradient(135deg,${t.bg1},${t.bg2})"></span>
+      ${t.name}
+    </button>`;
+  }).join('');
+}
+function chooseTheme(key) {
+  const t = THEMES[key]; if (!t) return;
+  $('st-bgmode').value = t.bgMode; $('st-bg1').value = t.bg1; $('st-bg2').value = t.bg2; $('st-bgangle').value = t.bgAngle;
+  $('st-accent').value = t.accent; $('st-text').value = t.text;
+  $('st-font').value = t.font; $('st-bodyfont').value = t.bodyFont;
+  $('st-radius').value = t.radius; $('st-orientation').value = t.orientation;
+  $('st-effect').value = t.effect; $('st-effectint').value = t.effectInt;
+  onBgModeChange();
+  toast('Стиль «' + t.name + '» выбран');
+}
+function onBgModeChange() {
+  const mode = $('st-bgmode').value;
+  $('bg2-wrap').classList.toggle('hidden', mode !== 'gradient');
+  $('bgangle-wrap').classList.toggle('hidden', mode !== 'gradient');
+  updatePreview();
+}
+function readStyleFromForm() {
+  return {
+    bgMode: $('st-bgmode').value, bg1: $('st-bg1').value, bg2: $('st-bg2').value,
+    bgAngle: Number($('st-bgangle').value), accent: $('st-accent').value, text: $('st-text').value,
+    font: $('st-font').value, bodyFont: $('st-bodyfont').value, radius: $('st-radius').value,
+    orientation: $('st-orientation').value, effect: $('st-effect').value, effectInt: $('st-effectint').value
+  };
+}
+function resetStyle() { chooseTheme('wedding'); }
+function styleToBackground(s) {
+  if (s.bgMode === 'gradient') return `linear-gradient(${s.bgAngle}deg, ${s.bg1}, ${s.bg2})`;
+  return s.bg1;
+}
+function hexToRgb(hex) {
+  const h = (hex || '#ffffff').replace('#', '');
+  const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+  const num = parseInt(full, 16);
+  if (isNaN(num)) return { r: 255, g: 255, b: 255 };
+  return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+}
+function luminance(hex) { const { r, g, b } = hexToRgb(hex); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; }
+function isDark(hex) { return luminance(hex) < 0.55; }
+
+/* ================== СТАТИСТИКА / КАБИНЕТ ================== */
+function renderStats() {
+  const user = DB.current, box = $('cab-stats');
+  if (!user) { box.innerHTML = ''; return; }
+  const pages = DB.pages.filter(p => p.owner === user.login);
+  const published = pages.filter(p => p.status === 'published').length;
+  const pending = DB.wishes.filter(w => pages.some(p => p.id === w.pageId) && w.status === 'pending').length;
+  const approved = DB.wishes.filter(w => pages.some(p => p.id === w.pageId) && w.status === 'approved').length;
+  const views = pages.reduce((sum, p) => sum + (p.views || 0), 0);
+  box.innerHTML = `
+    <div class="stat"><b>${pages.length}</b><span>Всего страниц</span></div>
+    <div class="stat"><b>${published}</b><span>Опубликовано</span></div>
+    <div class="stat"><b>${pending}</b><span>На модерации</span></div>
+    <div class="stat"><b>${approved}</b><span>Одобрено пожеланий</span></div>
+    <div class="stat"><b>${views}</b><span>Переходов по ссылке</span></div>`;
+}
+
+function renderCabinet() {
+  if (!isOrganizer()) { toast('Нет доступа'); return; }
+  renderStats();
+  const user = DB.current, list = $('cab-list');
+  const search = ($('cab-search')?.value || '').trim().toLowerCase();
+  const filter = $('cab-filter')?.value || 'all';
+
+  let pages = DB.pages.filter(p => p.owner === user.login);
+  if (filter === 'draft') pages = pages.filter(p => p.status === 'draft');
+  if (filter === 'published') pages = pages.filter(p => p.status === 'published');
+  if (search) pages = pages.filter(p => (p.title + ' ' + p.occasion).toLowerCase().includes(search));
+
+  if (!pages.length) {
+    list.innerHTML = '<div class="empty-state"><b>Страниц не найдено</b>Создайте новую или измените фильтр</div>';
+    return;
+  }
+
+  list.innerHTML = pages.map(p => {
+    const pending = DB.wishes.filter(w => w.pageId === p.id && w.status === 'pending').length;
+    const approved = DB.wishes.filter(w => w.pageId === p.id && w.status === 'approved').length;
+    const link = `${location.origin}${location.pathname}?slug=${p.slug}`;
+    return `
+      <div class="page-card">
+        <div class="page-card-head">
+          <div><h3>${esc(p.title)}</h3><div class="page-card-meta">${esc(p.occasion)}</div></div>
+          <span class="badge ${p.status}">${p.status === 'published' ? 'Опубликовано' : 'Черновик'}</span>
+        </div>
+        <div class="page-card-meta">Пожелания: на модерации ${pending} · одобрено ${approved} · переходов: ${p.views || 0}</div>
+        <div class="page-actions">
+          <button class="btn secondary sm" onclick="editPage(${p.id})">Редактировать</button>
+          ${p.status === 'draft'
+            ? `<button class="btn ok sm" onclick="publishPage(${p.id})">Опубликовать</button>`
+            : `<button class="btn danger sm" onclick="unpublishPage(${p.id})">Снять с публикации</button>`}
+          <button class="btn secondary sm" onclick="openModerationForPage(${p.id})">Пожелания</button>
+          ${p.status === 'published' ? `
+            <button class="btn ghost sm" onclick="openPublic('${p.slug}')">Открыть</button>
+            <button class="btn ghost sm" onclick="showQR('${p.slug}')">QR-код</button>
+            <button class="btn ghost sm" onclick="copyLink('${p.slug}')">Скопировать ссылку</button>
+            <button class="btn ghost sm" onclick="downloadSummary('${p.slug}')">Сводка</button>
+            <button class="btn ghost sm" onclick="printSummary('${p.slug}')">Печать / PDF</button>
+          ` : ''}
+          <button class="btn danger sm" onclick="deletePage(${p.id})">Удалить</button>
+        </div>
+        ${p.status === 'published' ? `<input class="copy-link" readonly value="${link}" onclick="this.select()"><div id="qr-${p.slug}" class="qr-wrap hidden"></div>` : ''}
+      </div>`;
+  }).join('');
+}
+
+function copyLink(slug) {
+  const url = `${location.origin}${location.pathname}?slug=${slug}`;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(url).then(() => toast('Ссылка скопирована')).catch(() => toast('Не удалось скопировать'));
+  } else {
+    const ta = document.createElement('textarea'); ta.value = url; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); ta.remove(); toast('Ссылка скопирована');
+  }
+}
+
+function deletePage(id) {
+  if (!isOrganizer()) return toast('Нет доступа');
+  const page = DB.pages.find(p => p.id === id && p.owner === DB.current.login);
+  if (!page) return toast('Нет доступа');
+  if (!confirm('Удалить страницу «' + page.title + '» и все её пожелания?')) return;
+  DB.pages = DB.pages.filter(p => p.id !== id);
+  DB.wishes = DB.wishes.filter(w => w.pageId !== id);
+  toast('Страница удалена');
+  renderCabinet();
+}
+
+function showQR(slug) {
+  const box = $('qr-' + slug);
+  if (!box.classList.contains('hidden')) { box.classList.add('hidden'); return; }
+  const url = `${location.origin}${location.pathname}?slug=${slug}`;
+  box.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(url)}" alt="QR">`;
+  box.classList.remove('hidden');
+}
+
+/* ================== СВОДКА ================== */
+function buildSummaryHTML(page) {
+  const wishes = DB.wishes.filter(w => w.pageId === page.id && w.status === 'approved');
+  const s = page.style || THEMES.wedding;
+  const bg = styleToBackground(s);
+  return `<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>Пожелания — ${esc(page.title)}</title>
+<style>
+body{font-family:${s.bodyFont || 'Georgia, serif'};background:${bg};color:${s.text};padding:40px;max-width:800px;margin:0 auto}
+h1{font-size:40px;color:${s.accent};font-family:${s.font}}
+.w{border-left:3px solid ${s.accent};padding:12px 18px;margin:14px 0;background:rgba(255,255,255,.55);border-radius:10px}
+b{color:${s.accent}}
+@media print { body { background: #fff !important; color: #000 !important; } }
+</style></head><body>
+<h1>${esc(page.title)}</h1><p>${esc(page.occasion)}</p>
+<p>${esc(page.invite).replace(/\n/g,'<br>')}</p>
+<h2>Пожелания гостей (${wishes.length})</h2>
+${wishes.map(w => `<div class="w"><b>${esc(w.name)}</b><br>${esc(w.text)}</div>`).join('') || '<p>Пока нет пожеланий</p>'}
+</body></html>`;
+}
+
+function downloadSummary(slug) {
+  const page = DB.pages.find(p => p.slug === slug);
+  if (!page) return;
+  const blob = new Blob([buildSummaryHTML(page)], { type: 'text/html' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `Пожелания_${page.title.replace(/\s+/g, '_')}.html`;
+  a.click();
+  toast('Сводка скачана');
+}
+
+function printSummary(slug) {
+  const page = DB.pages.find(p => p.slug === slug);
+  if (!page) return;
+  const w = window.open('', '_blank');
+  w.document.write(buildSummaryHTML(page));
+  w.document.close();
+  w.focus();
+  setTimeout(() => w.print(), 400);
+}
+
+/* ================== ШАБЛОНЫ ================== */
+function applyTemplate(key) {
+  const t = THEMES[key]; if (!t) return;
+  $('ed-occasion').value = t.occasion || '';
+  $('ed-title').value = t.title || '';
+  $('ed-invite').value = t.invite || '';
+  chooseTheme(key);
+  updatePreview();
+  toast('Повод «' + t.name + '» выбран');
+}
+
+/* ================== РЕДАКТОР ================== */
+let currentCoverData = null;
+function previewCover(input) {
+  hideError('ed-error');
+  const file = input.files[0]; if (!file) return;
+  if (!['image/jpeg','image/png','image/webp'].includes(file.type)) { input.value = ''; currentCoverData = null; return showError('ed-error', 'Недопустимый тип файла. Разрешены JPG, PNG, WEBP.'); }
+  if (file.size > 5 * 1024 * 1024) { input.value = ''; currentCoverData = null; return showError('ed-error', 'Файл больше 5 МБ.'); }
+  const reader = new FileReader();
+  reader.onload = e => { currentCoverData = e.target.result; const img = $('ed-preview'); img.src = currentCoverData; img.classList.remove('hidden'); updatePreview(); };
+  reader.readAsDataURL(file);
+}
+function editPage(id) {
+  if (!isOrganizer()) return toast('Нет доступа');
+  const page = DB.pages.find(p => p.id === id && p.owner === DB.current.login);
+  if (!page) return;
+  $('editor-title').textContent = 'Редактирование';
+  $('ed-id').value = page.id;
+  $('ed-occasion').value = page.occasion || '';
+  $('ed-title').value = page.title || '';
+  $('ed-invite').value = page.invite || '';
+  $('ed-pay').value = page.payUrl || '';
+  $('ed-date').value = page.date || '';
+  currentCoverData = page.cover || null;
+  const img = $('ed-preview');
+  if (currentCoverData) { img.src = currentCoverData; img.classList.remove('hidden'); } else img.classList.add('hidden');
+  const s = page.style || THEMES.wedding;
+  $('st-bgmode').value = s.bgMode || 'solid';
+  $('st-bg1').value = s.bg1 || '#f6efe6';
+  $('st-bg2').value = s.bg2 || '#e3d3be';
+  $('st-bgangle').value = s.bgAngle ?? 135;
+  $('st-accent').value = s.accent || '#6b1d2a';
+  $('st-text').value = s.text || '#2a1a1c';
+  $('st-font').value = s.font || "'Cormorant Garamond', serif";
+  $('st-bodyfont').value = s.bodyFont || "'Inter', sans-serif";
+  $('st-radius').value = s.radius || '18px';
+  $('st-orientation').value = s.orientation || 'portrait';
+  $('st-effect').value = s.effect || 'none';
+  $('st-effectint').value = s.effectInt || 'medium';
+  onBgModeChange();
+  showScreen('editor');
+  updatePreview();
+}
+function savePage() {
+  if (!isOrganizer()) return toast('Нет доступа');
+  hideError('ed-error');
+  const id = $('ed-id').value;
+  const occasion = $('ed-occasion').value.trim();
+  const title = $('ed-title').value.trim();
+  const invite = $('ed-invite').value.trim();
+  const payUrl = $('ed-pay').value.trim();
+  const date = $('ed-date').value;
+  const style = readStyleFromForm();
+  if (!occasion || !title || !invite) return showError('ed-error', 'Заполните обязательные поля: повод, заголовок и приглашение для гостей.');
+  const pages = DB.pages;
+  if (id) {
+    const p = pages.find(x => x.id == id && x.owner === DB.current.login);
+    if (!p) return;
+    p.occasion = occasion; p.title = title; p.invite = invite;
+    p.payUrl = payUrl; p.date = date; p.style = style;
+    if (currentCoverData) p.cover = currentCoverData;
+  } else {
+    pages.push({ id: Date.now(), owner: DB.current.login, occasion, title, invite, payUrl, date, cover: currentCoverData, status: 'draft', slug: Math.random().toString(36).slice(2, 10), style, views: 0 });
+  }
+  DB.pages = pages; currentCoverData = null; $('ed-id').value = '';
+  toast('Черновик сохранён'); showScreen('cabinet');
+}
+
+/* ================== ЭФФЕКТЫ ================== */
+const EFFECT_ICONS = { stars: '✦', sparkles: '✨', hearts: '♥', petals: '❀', confetti: '🎉', snow: '❄', fireworks: '✧', bubbles: '○' };
+function applyEffect(effect, intensity, container) {
+  if (!container) return;
+  container.querySelectorAll('.fx-layer').forEach(el => el.remove());
+  if (!effect || effect === 'none') return;
+  const layer = document.createElement('div'); layer.className = 'fx-layer';
+  const counts = { light: 14, medium: 28, heavy: 50 };
+  const count = counts[intensity] || 28;
+  const icon = EFFECT_ICONS[effect] || '✦';
+  const isFalling = ['petals', 'snow', 'confetti'].includes(effect);
+  const isRising = ['bubbles', 'hearts'].includes(effect);
+  const colors = ['#ffd6e0', '#ffb3c6', '#f3b0c3', '#fff', '#ffd166', '#e88aa6', '#c96a8a'];
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement('span'); el.className = 'fx-item'; el.textContent = icon;
+    el.style.left = Math.random() * 100 + '%';
+    el.style.fontSize = (10 + Math.random() * 16) + 'px';
+    el.style.color = colors[Math.floor(Math.random() * colors.length)];
+    el.style.opacity = 0.35 + Math.random() * 0.55;
+    if (isFalling) { el.style.top = '-30px'; el.style.animation = `fxFall ${6 + Math.random() * 8}s linear infinite`; el.style.animationDelay = (-Math.random() * 10) + 's'; }
+    else if (isRising) { el.style.top = '100%'; el.style.animation = `fxRise ${7 + Math.random() * 8}s linear infinite`; el.style.animationDelay = (-Math.random() * 10) + 's'; }
+    else { el.style.top = Math.random() * 100 + '%'; el.style.animation = `fxFloat ${5 + Math.random() * 6}s ease-in-out infinite`; el.style.animationDelay = (-Math.random() * 6) + 's'; }
+    layer.appendChild(el);
+  }
+  container.style.position = 'relative';
+  container.appendChild(layer);
+}
+
+/* ================== ПРЕДПРОСМОТР ================== */
+function buildPageHTML(data, s, isPreview) {
+  const bg = styleToBackground(s);
+  const darkBg = isDark(s.bg1) && (s.bgMode === 'solid' || isDark(s.bg2));
+  const mainText = darkBg ? '#fff7f0' : '#2a1a1c';
+  const accent = darkBg ? '#f3b0c3' : s.accent;
+  const timer = (function(dateStr) {
+    if (!dateStr) return '';
+    const diff = Math.ceil((new Date(dateStr + 'T00:00:00') - new Date()) / 86400000);
+    if (diff > 0) return `<div class="timer" style="background:${accent}; color:#fff">До события ${diff} дн.</div>`;
+    if (diff === 0) return `<div class="timer" style="background:${accent}; color:#fff">Сегодня!</div>`;
+    return '';
+  })(data.date);
+  return `
+    <div class="public-inner" style="background:${bg}; color:${mainText}; border-radius:${s.radius}; padding:22px; font-family:${s.bodyFont}; min-height:100%; position:relative; overflow:hidden;">
+      ${data.cover ? `<img class="public-cover" src="${data.cover}" style="border-radius:${s.radius}; border-color:${accent}">` : ''}
+      <div class="public-head">
+        <div class="occasion" style="color:${accent}">${esc(data.occasion || 'Повод')}</div>
+        <h1 style="font-family:${s.font}; color:${accent}; font-size:${s.orientation==='landscape'?'46px':'38px'}; margin:8px 0;">${esc(data.title || 'Заголовок')}</h1>
+        ${timer}
+      </div>
+      ${data.invite ? `<div class="public-invite" style="font-family:${s.font}; font-size:22px; color:${accent}; border-color:${accent}; border-radius:${s.radius}">${esc(data.invite)}</div>` : ''}
+      ${data.payUrl ? `<div class="gift-box" style="border-color:${accent}; border-radius:${s.radius}"><h3 style="font-family:${s.font}; color:${accent}">Подарить подарок</h3><p style="color:${mainText}">Если хотите порадовать — можно перевести сумму по ссылке ниже.</p><a class="btn ok" href="${esc(data.payUrl)}" target="_blank" rel="noopener" style="border-radius:${s.radius}">💸 Перевести деньги</a></div>` : ''}
+      <div class="wish-form-card" style="font-family:${s.bodyFont}; border-radius:${s.radius};">
+        <h2 style="font-family:${s.font};">Оставить пожелание</h2>
+        <label>Кто поздравляет</label>
+        <input placeholder="Ваше имя или «от семьи Ивановых»" style="border-radius:${s.radius}" ${isPreview ? 'disabled' : ''}>
+        <label>Пожелание</label>
+        <textarea placeholder="Тёплые слова..." style="border-radius:${s.radius}" ${isPreview ? 'disabled' : ''}></textarea>
+        <div class="row" style="margin-top:16px"><button class="btn" style="border-radius:${s.radius}" ${isPreview ? 'disabled' : ''}>Отправить</button></div>
+      </div>
+    </div>`;
+}
+function updatePreview() {
+  const frame = $('preview-frame'); if (!frame) return;
+  const s = readStyleFromForm();
+  frame.classList.toggle('portrait', s.orientation === 'portrait');
+  frame.classList.toggle('landscape', s.orientation === 'landscape');
+  const data = {
+    occasion: $('ed-occasion')?.value.trim() || '',
+    title: $('ed-title')?.value.trim() || '',
+    invite: $('ed-invite')?.value.trim() || '',
+    payUrl: $('ed-pay')?.value.trim() || '',
+    date: $('ed-date')?.value || '',
+    cover: currentCoverData
+  };
+  frame.innerHTML = buildPageHTML(data, s, true);
+  const inner = frame.querySelector('.public-inner');
+  applyEffect(s.effect, s.effectInt, inner);
+}
+
+/* ================== ПУБЛИКАЦИЯ ================== */
+function publishPage(id) {
+  if (!isOrganizer()) return toast('Нет доступа');
+  const pages = DB.pages;
+  const p = pages.find(x => x.id === id && x.owner === DB.current.login);
+  if (!p) return;
+  p.status = 'published'; DB.pages = pages;
+  toast('Страница опубликована'); renderCabinet();
+}
+function unpublishPage(id) {
+  if (!isOrganizer()) return toast('Нет доступа');
+  const pages = DB.pages;
+  const p = pages.find(x => x.id === id && x.owner === DB.current.login);
+  if (!p) return;
+  p.status = 'draft'; DB.pages = pages;
+  toast('Страница снята с публикации'); renderCabinet();
+}
+
+/* ================== МОДЕРАЦИЯ (3 КОЛОНКИ) ================== */
+let modPageId = null;
+function openModerationForPage(pageId) {
+  if (!isOrganizer()) return toast('Нет доступа');
+  const page = DB.pages.find(p => p.id === pageId && p.owner === DB.current.login);
+  if (!page) return toast('Нет доступа');
+  modPageId = pageId;
+  renderModeration();
+  showScreen('moderation');
+}
+function showModerationQueue() {
+  if (!isModerator()) return toast('Нет доступа');
+  modPageId = null;
+  renderModeration();
+  showScreen('moderation');
+}
+function renderModeration() {
+  const pendingBox = $('mod-pending-list');
+  const approvedBox = $('mod-approved-list');
+  const rejectedBox = $('mod-rejected-list');
+
+  let wishes;
+  if (modPageId) {
+    const page = DB.pages.find(p => p.id === modPageId);
+    if (!page) {
+      pendingBox.innerHTML = '<p>Страница не найдена.</p>';
+      approvedBox.innerHTML = ''; rejectedBox.innerHTML = '';
+      return;
+    }
+    if (DB.current.role === 'organizer' && page.owner !== DB.current.login) {
+      pendingBox.innerHTML = '<p>Нет доступа.</p>';
+      approvedBox.innerHTML = ''; rejectedBox.innerHTML = '';
+      return;
+    }
+    wishes = DB.wishes.filter(w => w.pageId === modPageId);
+  } else {
+    wishes = DB.wishes.slice();
+  }
+
+  const pending = wishes.filter(w => w.status === 'pending');
+  const approved = wishes.filter(w => w.status === 'approved');
+  const rejected = wishes.filter(w => w.status === 'rejected');
+
+  $('mod-pending-count').textContent = pending.length;
+  $('mod-approved-count').textContent = approved.length;
+  $('mod-rejected-count').textContent = rejected.length;
+
+  const empty = (title, sub) => `<div class="empty-state"><b>${title}</b>${sub}</div>`;
+
+  pendingBox.innerHTML = pending.length
+    ? pending.map(w => renderModCard(w)).join('')
+    : empty('Нет пожеланий в ожидании', 'Когда гости отправят пожелания — они появятся здесь');
+
+  approvedBox.innerHTML = approved.length
+    ? approved.map(w => renderModCard(w)).join('')
+    : empty('Пока нет одобренных', 'Одобренные пожелания появятся тут');
+
+  rejectedBox.innerHTML = rejected.length
+    ? rejected.map(w => renderModCard(w)).join('')
+    : empty('Пока нет отклонённых', 'Отклонённые пожелания появятся тут');
+}
+
+function renderModCard(w) {
+  const page = DB.pages.find(p => p.id === w.pageId);
+  const statusLabel = w.status === 'pending' ? 'на модерации' : w.status === 'approved' ? 'одобрено' : 'отклонено';
+  const cls = w.status === 'pending' ? 'is-pending' : w.status === 'approved' ? 'is-approved' : 'is-rejected';
+  return `
+    <div class="mod-card ${cls}">
+      <div class="row" style="justify-content:space-between">
+        <b>${esc(w.name)}</b>
+        <span class="badge ${w.status}">${statusLabel}</span>
+      </div>
+      <div class="page-card-meta" style="margin-top:4px;">Страница: ${page ? esc(page.title) : '—'}</div>
+      <p style="margin:8px 0 12px;">${esc(w.text)}</p>
+      ${w.status === 'pending'
+        ? `<div class="row">
+             <button class="btn ok sm" onclick="decideWish(${w.id}, 'approved')">Одобрить</button>
+             <button class="btn danger sm" onclick="decideWish(${w.id}, 'rejected')">Отклонить</button>
+           </div>`
+        : `<div class="row">
+             <button class="btn ghost sm" onclick="decideWish(${w.id}, 'pending')">↩ Вернуть на модерацию</button>
+           </div>`}
+    </div>`;
+}
+
+function decideWish(wishId, status) {
+  if (!isModerator()) return toast('Нет доступа');
+  const wishes = DB.wishes;
+  const wish = wishes.find(w => w.id === wishId);
+  if (!wish) return;
+  const page = DB.pages.find(p => p.id === wish.pageId);
+  if (!page) return;
+  if (DB.current.role === 'organizer' && page.owner !== DB.current.login) return toast('Нет доступа');
+  wish.status = status;
+  DB.wishes = wishes;
+  toast(
+    status === 'approved' ? 'Пожелание одобрено — перенесено в колонку «Одобренные»'
+    : status === 'rejected' ? 'Пожелание отклонено — перенесено в колонку «Отклонённые»'
+    : 'Пожелание возвращено на модерацию'
+  );
+  renderModeration();
+  updateModBadge();
+}
+
+/* ================== ПУБЛИЧНАЯ ================== */
+let currentSlug = null;
+function renderPublicList() {
+  const slug = new URLSearchParams(location.search).get('slug') || currentSlug;
+  if (slug) { currentSlug = slug; renderPublic(slug); return; }
+  const published = DB.pages.filter(p => p.status === 'published');
+  const content = $('pub-content');
+  content.classList.remove('landscape');
+  content.classList.add('public-wrap');
+  if (!published.length) { content.innerHTML = '<div class="card"><div class="empty-state"><b>Опубликованных страниц пока нет</b>Опубликуйте из кабинета</div></div>'; return; }
+  content.innerHTML = '<div class="card"><h2>Опубликованные страницы</h2>' + published.map(p =>
+    `<div class="page-card"><h3>${esc(p.title)}</h3><div class="page-card-meta">${esc(p.occasion)}</div><div class="page-actions"><button class="btn sm" onclick="openPublic('${p.slug}')">Открыть</button></div></div>`).join('') + '</div>';
+}
+function openPublic(slug) { currentSlug = slug; history.replaceState(null, '', '?slug=' + slug); renderPublic(slug); showScreen('public'); }
+
+function renderPublic(slug) {
+  const page = DB.pages.find(p => p.slug === slug && p.status === 'published');
+  const content = $('pub-content');
+  if (!page) { content.classList.remove('landscape'); content.innerHTML = '<div class="card"><div class="error">Страница не найдена или снята с публикации.</div></div>'; return; }
+
+  if (!page._counted) {
+    page.views = (page.views || 0) + 1;
+    page._counted = true;
+    const pages = DB.pages;
+    const idx = pages.findIndex(p => p.id === page.id);
+    if (idx >= 0) { pages[idx].views = page.views; DB.pages = pages; }
+    updateModBadge();
+  }
+
+  const s = page.style || THEMES.wedding;
+  const approved = DB.wishes.filter(w => w.pageId === page.id && w.status === 'approved');
+  content.classList.toggle('landscape', s.orientation === 'landscape');
+  const bg = styleToBackground(s);
+  const darkBg = isDark(s.bg1) && (s.bgMode === 'solid' || isDark(s.bg2));
+  const mainText = darkBg ? '#fff7f0' : '#2a1a1c';
+  const accent = darkBg ? '#f3b0c3' : s.accent;
+  const timer = (function(dateStr) {
+    if (!dateStr) return '';
+    const diff = Math.ceil((new Date(dateStr + 'T00:00:00') - new Date()) / 86400000);
+    if (diff > 0) return `<div class="timer" style="background:${accent}; color:#fff">До события ${diff} дн.</div>`;
+    if (diff === 0) return `<div class="timer" style="background:${accent}; color:#fff">Сегодня!</div>`;
+    return '';
+  })(page.date);
+
+  content.innerHTML = `
+    <div class="public-inner" style="background:${bg}; color:${mainText}; border-radius:${s.radius}; padding:26px; font-family:${s.bodyFont}; min-height:70vh; position:relative; overflow:hidden;">
+      ${page.cover ? `<img class="public-cover" src="${page.cover}" style="border-radius:${s.radius}; border-color:${accent}">` : ''}
+      <div class="public-head">
+        <div class="occasion" style="color:${accent}">${esc(page.occasion)}</div>
+        <h1 style="font-family:${s.font}; color:${accent}; font-size:${s.orientation==='landscape'?'56px':'46px'}; margin:8px 0;">${esc(page.title)}</h1>
+        ${timer}
+      </div>
+      ${page.invite ? `<div class="public-invite" style="font-family:${s.font}; font-size:24px; color:${accent}; border-color:${accent}; border-radius:${s.radius}">${esc(page.invite)}</div>` : ''}
+      ${page.payUrl ? `<div class="gift-box" style="border-color:${accent}; border-radius:${s.radius}"><h3 style="font-family:${s.font}; color:${accent}">Подарить подарок</h3><p style="color:${mainText}">Если хотите порадовать — можно перевести сумму по ссылке ниже.</p><a class="btn ok" href="${esc(page.payUrl)}" target="_blank" rel="noopener" style="border-radius:${s.radius}">💸 Перевести деньги</a></div>` : ''}
+      <div class="public-section-title" style="font-family:${s.font}; color:${accent}">Пожелания гостей</div>
+      ${approved.length ? approved.map(w => `<div class="wish" style="border-color:${accent}; border-left-color:${accent}; border-radius:${s.radius}; background:rgba(255,255,255,.55)"><b style="color:${accent}">${esc(w.name)}</b><br>${esc(w.text).replace(/\n/g,'<br>')}</div>`).join('') : '<p style="opacity:.65">Пока нет одобренных пожеланий.</p>'}
+      <div class="wish-form-card" style="font-family:${s.bodyFont}; border-radius:${s.radius};">
+        <h2 style="font-family:${s.font};">Оставить пожелание</h2>
+        <div id="wish-msg"></div>
+        <label>Кто поздравляет</label>
+        <input id="wish-name" placeholder="Ваше имя или «от семьи Ивановых»" style="border-radius:${s.radius}">
+        <label>Пожелание</label>
+        <textarea id="wish-text" placeholder="Тёплые слова..." style="border-radius:${s.radius}"></textarea>
+        <div class="row" style="margin-top:16px">
+          <button class="btn" onclick="sendWish('${page.id}')" style="border-radius:${s.radius}">Отправить</button>
+          <button class="btn secondary" onclick="openPartyScreen('${page.id}')" style="border-radius:${s.radius}">Праздничный экран</button>
+        </div>
+      </div>
+    </div>`;
+  const inner = content.querySelector('.public-inner');
+  applyEffect(s.effect, s.effectInt, inner);
+}
+
+function sendWish(pageId) {
+  const name = $('wish-name').value.trim(), text = $('wish-text').value.trim();
+  if (!name || !text) return toast('Заполните, кто поздравляет, и текст пожелания');
+  const page = DB.pages.find(p => p.id == pageId && p.status === 'published');
+  if (!page) return toast('Страница недоступна для пожеланий');
+  const wishes = DB.wishes;
+  wishes.push({ id: Date.now(), pageId: Number(pageId), name, text, status: 'pending' });
+  DB.wishes = wishes;
+  $('wish-msg').innerHTML = '<div class="ok">Пожелание отправлено и ожидает проверки.</div>';
+  $('wish-name').value = ''; $('wish-text').value = '';
+  toast('Пожелание отправлено');
+  updateModBadge();
+}
+
+function openPartyScreen(pageId) {
+  const page = DB.pages.find(p => p.id == pageId && p.status === 'published');
+  if (!page) return;
+  const approved = DB.wishes.filter(w => w.pageId === page.id && w.status === 'approved');
+  const s = page.style || THEMES.wedding;
+  const bg = styleToBackground(s);
+  const darkBg = isDark(s.bg1) && (s.bgMode === 'solid' || isDark(s.bg2));
+  const accent = darkBg ? '#f3b0c3' : s.accent;
+  const text = darkBg ? '#fff7f0' : '#2a1a1c';
+  const div = document.createElement('div'); div.className = 'party';
+  div.style.background = bg; div.style.color = text;
+  div.innerHTML = `
+    <h1 style="font-family:${s.font}; color:${accent}; font-size:clamp(46px,9vw,100px);">${esc(page.title)}</h1>
+    <p>${esc(page.invite)}</p>
+    ${approved.length ? '<p style="font-size:16px;opacity:.85">' + approved.map(w => esc(w.name) + ': ' + esc(w.text)).join(' · ') + '</p>' : ''}
+    <button class="btn" onclick="this.parentElement.remove(); document.exitFullscreen?.()" style="border-radius:${s.radius}; background:${accent}; border-color:${accent}">Закрыть</button>`;
+  document.body.appendChild(div); document.documentElement.requestFullscreen?.();
+}
+
+/* ================== ЭКСПОРТ / ИМПОРТ ================== */
+function exportData() {
+  if (!isOrganizer()) return toast('Нет доступа');
+  const data = { accounts: DB.accounts, pages: DB.pages, wishes: DB.wishes };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'wishtime-data.json'; a.click();
+  toast('Данные экспортированы');
+}
+function importData(input) {
+  if (!isAdmin()) return toast('Только администратор');
+  const file = input.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (data.accounts) DB.accounts = data.accounts;
+      if (data.pages) DB.pages = data.pages;
+      if (data.wishes) DB.wishes = data.wishes;
+      toast('Данные импортированы');
+      renderCabinet();
+    } catch { toast('Ошибка импорта'); }
+  };
+  reader.readAsText(file);
+}
+
+/* ================== СТАРТ ================== */
+window.onload = () => {
+  renderThemePresets();
+  const slug = new URLSearchParams(location.search).get('slug');
+
+  if (slug) {
+    $('screen-auth').classList.add('hidden');
+    $('app').classList.remove('hidden');
+    $('main-nav').style.display = 'none';
+    currentSlug = slug;
+    renderPublic(slug);
+    showScreen('public');
+    return;
+  }
+
+  if (DB.current) openApp();
+  else showAuth();
+};
+</script>
+</body>
+</html>
